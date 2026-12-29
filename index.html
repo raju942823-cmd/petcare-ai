@@ -5,8 +5,6 @@
 <link href="https://fonts.googleapis.com/css2?family=Baloo+2:wght@600;700&family=Nunito+Sans:wght@400;700&display=swap" rel="stylesheet">
 <style>
 :root{--bg:#fff;--card:#eef8f2;--ink:#173a35;--mute:#57716c;--green:#1d7d5c;--blue:#e4f1fc;--line:#d5e8df;--on:#fff;--red:#b3261e;box-sizing:border-box;padding-top:env(safe-area-inset-top,0px);padding-bottom:env(safe-area-inset-bottom,0px);color-scheme:light}
-@media(prefers-color-scheme:dark){:root:not([data-theme=light]){--bg:#101c1a;--card:#19302a;--ink:#e6f4ef;--mute:#a3bdb6;--green:#6fd3ab;--blue:#1a2e42;--line:#2b463f;--on:#0c201a;--red:#ff9d94;color-scheme:dark}}
-:root[data-theme=dark]{--bg:#101c1a;--card:#19302a;--ink:#e6f4ef;--mute:#a3bdb6;--green:#6fd3ab;--blue:#1a2e42;--line:#2b463f;--on:#0c201a;--red:#ff9d94;color-scheme:dark}
 body{margin:0;background:var(--bg);color:var(--ink);font:16px/1.5 'Nunito Sans',sans-serif}
 main{max-width:520px;margin:auto;padding:16px 16px 96px}
 h1,h2{font-family:'Baloo 2',sans-serif;line-height:1.2;margin:18px 0 8px}h1{font-size:28px}h2{font-size:20px}
@@ -19,6 +17,14 @@ img.av,.av{width:56px;height:56px;border-radius:50%;object-fit:cover;background:
 nav{position:fixed;bottom:0;left:0;right:0;display:flex;background:var(--bg);border-top:1px solid var(--line);padding-bottom:env(safe-area-inset-bottom,0px)}
 nav button{flex:1;background:none;color:var(--mute);font-size:12px;padding:8px 0}nav button[aria-current]{color:var(--green)}nav span{display:block;font-size:22px}
 small{color:var(--mute)}.warn{color:var(--red);font-weight:700}.msg{white-space:pre-wrap;overflow-wrap:anywhere}summary{font-weight:700;cursor:pointer}
+.c,nav{box-shadow:0 8px 20px rgba(23,58,53,.12),inset 0 2px 0 rgba(255,255,255,.8)}
+button,.btn{box-shadow:0 5px 12px rgba(23,58,53,.18),inset 0 -3px 0 rgba(0,0,0,.12)}button:active{transform:translateY(2px)}nav button{box-shadow:none}
+.hero{display:flex;align-items:center;gap:8px;border-radius:28px;padding:18px;background:linear-gradient(135deg,#d9f3e6,#dcecfb);box-shadow:0 16px 30px rgba(29,125,93,.22),inset 0 3px 0 #fff}
+.hero h2{margin:0 0 10px;font-size:23px}.pic{font-size:66px;line-height:1;filter:drop-shadow(0 12px 8px rgba(0,0,0,.25));animation:f 3s ease-in-out infinite}
+.pic img{width:120px;height:120px;border-radius:50%;object-fit:cover;border:5px solid #fff}
+@keyframes f{50%{transform:translateY(-8px)}}@media(prefers-reduced-motion:reduce){.pic{animation:none}}
+.tiles{display:grid;grid-template-columns:repeat(4,1fr);gap:10px;margin-top:16px}.tiles button{background:none;color:var(--ink);box-shadow:none;padding:0;font-size:13px}
+.tiles i{display:grid;place-items:center;aspect-ratio:1;border-radius:24px;font-size:32px;font-style:normal;margin-bottom:6px;background:linear-gradient(145deg,#fff,#e3f2ea);box-shadow:0 10px 16px rgba(23,58,53,.18),inset 0 -4px 8px rgba(29,125,93,.12)}
 </style></head><body><main id="m"></main><nav id="n"></nav>
 <script>
 const $=id=>document.getElementById(id),esc=s=>String(s??'').replace(/[&<>"']/g,c=>'&#'+c.charCodeAt(0)+';');
@@ -35,7 +41,7 @@ const remList=()=>D.rem.slice().sort((a,b)=>a.done-b.done||a.date.localeCompare(
 const opts=a=>a.map(x=>`<option>${x}</option>`).join('');
 const guides={'Basic obedience':['Say the cue once, such as “Sit”.','Lure the pose with a treat.','Reward the moment your pet does it.','Practise 5 minutes daily.'],'Puppy training':['Take your puppy out after meals and naps.','Praise toileting outside at once.','Offer a chew toy instead of hands.','Introduce new sounds and people gently.'],'Cat behaviour':['Give scratching posts near favourite spots.','Keep one litter box per cat, plus one.','Reward calm behaviour; never punish.','Sudden changes need a vet check.'],'Bathing and coat':['Brush out tangles first.','Use lukewarm water and pet shampoo.','Keep water out of ears and eyes.','Dry fully. Cats and birds rarely need baths.'],'Nail trimming':['Handle paws gently first.','Trim only the tip, avoiding the pink quick.','Stop if your pet is stressed; reward.'],'Dental care':['Use pet toothpaste only.','Brush the outer teeth in small circles.','Ask a vet about bad breath or red gums.']};
 const view={
-Home:()=>`<h1>Welcome to PetCare AI 🐾</h1><div class="c b"><b>Today’s care tip</b><br>${tips[new Date().getDay()]}</div><div class="row"><button data-a="go" data-i="AI">Ask AI</button><button class="alt" data-a="go" data-i="Pets">Add pet</button><button class="alt" data-a="go" data-i="Care">Add reminder</button></div><h2>Your pets</h2>${D.pets.map(p=>`<div class="c row" data-a="open" data-i="${p.id}">${av(p)}<div class="g"><b>${esc(p.name)}</b><br><small>${esc(p.breed||p.species)}, ${esc(p.weight||'?')} kg</small></div></div>`).join('')||'<p>Add your first pet to start tracking its health.</p>'}<h2>Reminders</h2>${remList()}`,
+Home:()=>{const p=D.pets[0],tile=(i,l,a,k)=>`<button data-a="${a}" data-i="${k}"><i>${i}</i>${l}</button>`;return`<small>Welcome back 👋</small><h1>${esc(user?.displayName?.split(' ')[0]||'Pet parent')}</h1><div class="hero"><div style="flex:1"><h2>Happy pets, happy home</h2><button data-a="go" data-i="AI">Ask AI →</button></div><div class="pic">${p?.photo?`<img src="${esc(p.photo)}" alt="${esc(p.name)}">`:'🐶<br>🐱'}</div></div><div class="tiles">${tile('🩺','Vet','sec','Find a vet')}${tile('✂️','Grooming','sec','Training and grooming')}${tile('🍖','Food','sec','Feeding guide')}${tile('⏰','Reminders','sec','Reminders')}</div><h2>Your pets</h2>${D.pets.map(p=>`<div class="c row" data-a="open" data-i="${p.id}">${av(p)}<div class="g"><b>${esc(p.name)}</b><br><small>${esc(p.breed||p.species)}, ${esc(p.weight||'?')} kg</small></div>›</div>`).join('')}<button class="alt" data-a="go" data-i="Pets">+ Add pet</button><h2>Upcoming</h2>${remList()}<div class="c b"><b>Today’s care tip</b><br>${tips[new Date().getDay()]}</div>`},
 Pets:()=>{const p=pet(sel);if(p)return`<button class="alt" data-a="open">Back</button><div class="row">${av(p)}<h1>${esc(p.name)}</h1></div><p>${esc(p.species)}, ${esc(p.breed)}<br>Age ${esc(p.age)} years, ${esc(p.gender)}, ${esc(p.weight)} kg</p><h2>Health history</h2><input id="rt" placeholder="Visit, symptom or medical note"><input id="rw" type="number" min="0" step="0.1" placeholder="New weight in kg (optional)"><button data-a="rec">Save record</button>${p.records.map(r=>`<div class="c"><small>${esc(r.date)}</small><br>${esc(r.text)}</div>`).join('')}<p><button class="alt" data-a="delp">Delete ${esc(p.name)}</button></p>`;
 return`<h1>My pets</h1>${D.pets.map(p=>`<div class="c row" data-a="open" data-i="${p.id}">${av(p)}<b class="g">${esc(p.name)}</b><button class="alt">Open</button></div>`).join('')}<h2>Add a pet</h2><input id="pn" placeholder="Pet name"><select id="ps" aria-label="Species">${opts(Object.keys(ic))}</select><input id="pb" placeholder="Breed"><input id="pa" type="number" min="0" placeholder="Age in years"><input id="pw" type="number" min="0" step="0.1" placeholder="Weight in kg"><select id="pg" aria-label="Gender">${opts(['Female','Male','Unknown'])}</select><label>Photo<input id="pf" type="file" accept="image/*"></label><button data-a="add">Save pet</button>`},
 AI:()=>`<h1>AI pet assistant</h1><p><small>General information only. It does not replace a veterinarian.</small></p>${chat.map(c=>`<div class="c msg ${c.role=='user'?'b':''}">${esc(c.content)}</div>`).join('')}<div id="live"></div>${ai?`<textarea id="q" rows="3" placeholder="Describe your question or your pet’s symptoms"></textarea><button data-a="ask" ${busy?'disabled':''}>Send</button><h2>Photo care check</h2><p><small>Grooming and care ideas, not diagnosis.</small></p><input id="img" type="file" accept="image/*"><button class="alt" data-a="photo" ${busy?'disabled':''}>Analyse photo</button>`:'<p class="c">The AI assistant is loading. For emergencies, contact a vet now.</p>'}`,
@@ -54,7 +60,7 @@ if(/breath|seizure|poison|bleed|collapse|unconscious|choking|bloat|hit by|can.?t
 render();if(tab=='AI')$('live').textContent='Thinking…';
 try{const h=chat.slice(-8).map(c=>({...c}));h.unshift({role:'user',content:rules+' My pets: '+D.pets.map(p=>`${p.species}, ${p.breed}, ${p.age} years, ${p.weight} kg`).join('; ')});
 const r=await ai(h,{cache:false,...(img?{images:[img]}:{}),onText:({text})=>{if($('live'))$('live').textContent=text}});chat.push({role:'assistant',content:r.text})}
-catch(e){note='The assistant could not answer. Please try again. ('+esc(e.code||e.message||'error').slice(0,160)+')';}busy=false;render()}
+catch(e){note='The assistant could not answer. Please try again. ('+esc(e.message||e.code||'error').slice(0,300)+')';}busy=false;render()}
 document.addEventListener('change',e=>{const c=e.target.dataset.c;if(c){D.done[today()+c]=e.target.checked;save()}});
 document.addEventListener('click',async e=>{const el=e.target.closest('[data-a]');if(!el)return;const a=el.dataset.a,i=el.dataset.i,v=id=>$(id).value.trim(),p=pet(sel);
 if(['google','login','signup','out','erase'].includes(a)){try{
@@ -66,6 +72,7 @@ else{if(!el.dataset.ok){el.dataset.ok=1;el.textContent='Tap again to delete your
 if(Date.now()-Date.parse(user.metadata.lastSignInTime)>240000){note='For safety, sign out, sign in again, then delete.';render();return}
 await fb.deleteDoc(fb.doc(fb.db,'users',user.uid));ready=false;await fb.deleteUser(user)}
 }catch(x){note='That did not work ('+(x.code||'error')+'). Please try again.';render()}return}
+if(a=='sec'){tab='Care';render();[...document.querySelectorAll('h2')].find(h=>h.textContent==i)?.scrollIntoView();return}
 if(a=='go'){tab=i;sel=null;scrollTo(0,0)}
 else if(a=='open'){tab='Pets';sel=i||null}
 else if(a=='add'){if(!v('pn')){$('pn').focus();$('pn').placeholder='Enter a pet name';return}let photo='';try{if($('pf').files[0])photo=await shrink($('pf').files[0])}catch(x){note='That photo could not be read.'}D.pets.push({id:String(Date.now()),name:v('pn'),species:v('ps'),breed:v('pb'),age:v('pa'),weight:v('pw'),gender:v('pg'),photo,records:[]});if(save()&&!note)note='Pet saved.'}
