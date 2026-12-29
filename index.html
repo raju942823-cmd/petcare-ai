@@ -1,0 +1,90 @@
+<!doctype html>
+<html lang="en"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<title>PetCare AI</title>
+<meta name="claude:search" content="A mobile pet care app. Add pet profiles, track weight, health records, vaccine and medication reminders, read care and training guides, find a vet and ask an AI assistant. White design with green and blue accents.">
+<link href="https://fonts.googleapis.com/css2?family=Baloo+2:wght@600;700&family=Nunito+Sans:wght@400;700&display=swap" rel="stylesheet">
+<style>
+:root{--bg:#fff;--card:#eef8f2;--ink:#173a35;--mute:#57716c;--green:#1d7d5c;--blue:#e4f1fc;--line:#d5e8df;--on:#fff;--red:#b3261e;box-sizing:border-box;padding-top:env(safe-area-inset-top,0px);padding-bottom:env(safe-area-inset-bottom,0px);color-scheme:light}
+@media(prefers-color-scheme:dark){:root:not([data-theme=light]){--bg:#101c1a;--card:#19302a;--ink:#e6f4ef;--mute:#a3bdb6;--green:#6fd3ab;--blue:#1a2e42;--line:#2b463f;--on:#0c201a;--red:#ff9d94;color-scheme:dark}}
+:root[data-theme=dark]{--bg:#101c1a;--card:#19302a;--ink:#e6f4ef;--mute:#a3bdb6;--green:#6fd3ab;--blue:#1a2e42;--line:#2b463f;--on:#0c201a;--red:#ff9d94;color-scheme:dark}
+body{margin:0;background:var(--bg);color:var(--ink);font:16px/1.5 'Nunito Sans',sans-serif}
+main{max-width:520px;margin:auto;padding:16px 16px 96px}
+h1,h2{font-family:'Baloo 2',sans-serif;line-height:1.2;margin:18px 0 8px}h1{font-size:28px}h2{font-size:20px}
+.c{background:var(--card);border-radius:20px;padding:14px;margin:8px 0}.b{background:var(--blue)}
+button,.btn{font:700 15px 'Nunito Sans',sans-serif;background:var(--green);color:var(--on);border:0;border-radius:14px;padding:11px 14px;cursor:pointer;text-decoration:none;display:inline-block}
+.alt{background:var(--blue);color:var(--ink)}
+input,select,textarea{width:100%;box-sizing:border-box;font:inherit;color:var(--ink);background:var(--bg);border:1px solid var(--line);border-radius:12px;padding:10px;margin:4px 0}
+.row{display:flex;gap:8px;flex-wrap:wrap;align-items:center}.row>.g{flex:1;min-width:0}
+img.av,.av{width:56px;height:56px;border-radius:50%;object-fit:cover;background:var(--blue);display:grid;place-items:center;font-size:30px}
+nav{position:fixed;bottom:0;left:0;right:0;display:flex;background:var(--bg);border-top:1px solid var(--line);padding-bottom:env(safe-area-inset-bottom,0px)}
+nav button{flex:1;background:none;color:var(--mute);font-size:12px;padding:8px 0}nav button[aria-current]{color:var(--green)}nav span{display:block;font-size:22px}
+small{color:var(--mute)}.warn{color:var(--red);font-weight:700}.msg{white-space:pre-wrap;overflow-wrap:anywhere}summary{font-weight:700;cursor:pointer}
+</style></head><body><main id="m"></main><nav id="n"></nav>
+<script>
+const $=id=>document.getElementById(id),esc=s=>String(s??'').replace(/[&<>"']/g,c=>'&#'+c.charCodeAt(0)+';');
+const fresh=()=>({pets:[],rem:[],done:{},premium:false});
+let D=fresh(),tab='Home',sel=null,chat=[],busy=false,ai=null,note='';
+let user=null,fb=null,ready=false;
+const save=()=>{if(!ready)return false;fb.setDoc(fb.doc(fb.db,'users',user.uid),D).catch(()=>{note='Could not save. Check your internet.';render()});return true};
+const today=()=>new Date().toLocaleDateString('en-CA');
+const ic={Dog:'🐶',Cat:'🐱',Bird:'🐦',Rabbit:'🐰',Fish:'🐠',Other:'🐾'};
+const av=p=>p.photo?`<img class="av" src="${esc(p.photo)}" alt="">`:`<div class="av">${ic[p.species]||'🐾'}</div>`;
+const pet=id=>D.pets.find(p=>p.id==id);
+const tips=['Refresh water bowls twice a day.','Check paws for cuts after walks.','Ten minutes of play eases boredom.','Look at teeth and gums weekly.','Measure meals instead of guessing.','Keep chocolate, grapes and onions out of reach.','Watch for changes in appetite or litter habits.'];
+const remList=()=>D.rem.slice().sort((a,b)=>a.done-b.done||a.date.localeCompare(b.date)).map(r=>`<div class="c row"><div class="g"><b>${esc(r.name)}</b><br><small>${esc(pet(r.pet)?.name)}, ${esc(r.type)}, ${esc(r.date)}</small>${!r.done&&r.date<=today()?'<div class="warn">Due now</div>':''}</div><button class="alt" data-a="done" data-i="${r.id}">${r.done?'Completed ✓':'Mark done'}</button><button class="alt" data-a="delr" data-i="${r.id}" aria-label="Delete reminder">✕</button></div>`).join('')||'<p><small>No reminders yet. Add one in Care.</small></p>';
+const opts=a=>a.map(x=>`<option>${x}</option>`).join('');
+const guides={'Basic obedience':['Say the cue once, such as “Sit”.','Lure the pose with a treat.','Reward the moment your pet does it.','Practise 5 minutes daily.'],'Puppy training':['Take your puppy out after meals and naps.','Praise toileting outside at once.','Offer a chew toy instead of hands.','Introduce new sounds and people gently.'],'Cat behaviour':['Give scratching posts near favourite spots.','Keep one litter box per cat, plus one.','Reward calm behaviour; never punish.','Sudden changes need a vet check.'],'Bathing and coat':['Brush out tangles first.','Use lukewarm water and pet shampoo.','Keep water out of ears and eyes.','Dry fully. Cats and birds rarely need baths.'],'Nail trimming':['Handle paws gently first.','Trim only the tip, avoiding the pink quick.','Stop if your pet is stressed; reward.'],'Dental care':['Use pet toothpaste only.','Brush the outer teeth in small circles.','Ask a vet about bad breath or red gums.']};
+const view={
+Home:()=>`<h1>Welcome to PetCare AI 🐾</h1><div class="c b"><b>Today’s care tip</b><br>${tips[new Date().getDay()]}</div><div class="row"><button data-a="go" data-i="AI">Ask AI</button><button class="alt" data-a="go" data-i="Pets">Add pet</button><button class="alt" data-a="go" data-i="Care">Add reminder</button></div><h2>Your pets</h2>${D.pets.map(p=>`<div class="c row" data-a="open" data-i="${p.id}">${av(p)}<div class="g"><b>${esc(p.name)}</b><br><small>${esc(p.breed||p.species)}, ${esc(p.weight||'?')} kg</small></div></div>`).join('')||'<p>Add your first pet to start tracking its health.</p>'}<h2>Reminders</h2>${remList()}`,
+Pets:()=>{const p=pet(sel);if(p)return`<button class="alt" data-a="open">Back</button><div class="row">${av(p)}<h1>${esc(p.name)}</h1></div><p>${esc(p.species)}, ${esc(p.breed)}<br>Age ${esc(p.age)} years, ${esc(p.gender)}, ${esc(p.weight)} kg</p><h2>Health history</h2><input id="rt" placeholder="Visit, symptom or medical note"><input id="rw" type="number" min="0" step="0.1" placeholder="New weight in kg (optional)"><button data-a="rec">Save record</button>${p.records.map(r=>`<div class="c"><small>${esc(r.date)}</small><br>${esc(r.text)}</div>`).join('')}<p><button class="alt" data-a="delp">Delete ${esc(p.name)}</button></p>`;
+return`<h1>My pets</h1>${D.pets.map(p=>`<div class="c row" data-a="open" data-i="${p.id}">${av(p)}<b class="g">${esc(p.name)}</b><button class="alt">Open</button></div>`).join('')}<h2>Add a pet</h2><input id="pn" placeholder="Pet name"><select id="ps" aria-label="Species">${opts(Object.keys(ic))}</select><input id="pb" placeholder="Breed"><input id="pa" type="number" min="0" placeholder="Age in years"><input id="pw" type="number" min="0" step="0.1" placeholder="Weight in kg"><select id="pg" aria-label="Gender">${opts(['Female','Male','Unknown'])}</select><label>Photo<input id="pf" type="file" accept="image/*"></label><button data-a="add">Save pet</button>`},
+AI:()=>`<h1>AI pet assistant</h1><p><small>General information only. It does not replace a veterinarian.</small></p>${chat.map(c=>`<div class="c msg ${c.role=='user'?'b':''}">${esc(c.content)}</div>`).join('')}<div id="live"></div>${ai?`<textarea id="q" rows="3" placeholder="Describe your question or your pet’s symptoms"></textarea><button data-a="ask" ${busy?'disabled':''}>Send</button><h2>Photo care check</h2><p><small>Grooming and care ideas, not diagnosis.</small></p><input id="img" type="file" accept="image/*"><button class="alt" data-a="photo" ${busy?'disabled':''}>Analyse photo</button>`:'<p class="c">The AI assistant is coming in the next update. For emergencies, contact a vet now.</p>'}`,
+Care:()=>`<h1>Care</h1><h2>Reminders</h2>${D.pets.length?`<select id="mp" aria-label="Pet">${D.pets.map(p=>`<option value="${p.id}">${esc(p.name)}</option>`).join('')}</select><select id="mt" aria-label="Type">${opts(['Vaccination','Medication'])}</select><input id="mn" placeholder="Vaccine or medicine, dose and time"><input id="md" type="date" value="${today()}" aria-label="Date"><button data-a="rem">Add reminder</button>`:'<p>Add a pet first.</p>'}${remList()}
+<h2>Feeding guide</h2>${D.pets.map(p=>{const w=+p.weight,d=p.species=='Dog',c=p.species=='Cat';return`<div class="c"><b>${esc(p.name)}</b><br>${(d||c)&&w>0?`Rough starting estimate: ${Math.round(70*w**.75*(d?1.6:1.2))} kcal a day for a healthy, neutered adult. Young, old, pregnant or ill pets need a vet’s plan.`:'Ask a vet for a portion suited to this pet.'}<br>Schedule: ${+p.age<1?'3 to 4 small meals; ask your vet':'split into morning and evening meals'}. Always provide fresh water.</div>`}).join('')||'<p>Add a pet to see guidance.</p>'}<p class="warn">Never feed chocolate, grapes, onion, garlic, xylitol or avocado to birds.</p>
+<h2>Daily checklist</h2>${['Fresh water','Meals','Exercise or play','Brush coat','Check eyes, ears and teeth'].map((t,i)=>`<label class="c row"><input type="checkbox" style="width:auto" data-c="${i}" ${D.done[today()+i]?'checked':''}>${t}</label>`).join('')}
+<h2>Training and grooming</h2>${Object.entries(guides).map(([k,v])=>`<details class="c"><summary>${k}</summary><ol>${v.map(s=>`<li>${s}</li>`).join('')}</ol></details>`).join('')}
+<h2>Find a vet</h2><p class="warn">Emergency? Call the nearest clinic now; don’t wait for an app reply.</p><input id="loc" placeholder="Your city or postcode"><button data-a="vet">Show map search</button><div id="vl"></div>`,
+Profile:()=>`<h1>Profile</h1><div class="c"><b>Privacy</b><br>Your pets and records are saved in your private Firebase account.</div><div class="c b"><h2>Premium preview</h2>Advanced health tracking, nutrition plans and priority AI. Payments are not connected, and everything here is free.<br><button data-a="prem">${D.premium?'You’re on the list ✓':'I’m interested'}</button></div><button class="alt" data-a="wipe">Delete all my data</button><p class="row"><button class="alt" data-a="out">Sign out</button><button class="alt" data-a="erase">Delete my account</button></p>`};
+function render(){if(!ready){$('n').innerHTML='';$('m').innerHTML=`<h1>PetCare AI 🐾</h1>${note?`<p class="warn">${esc(note)}</p>`:''}`+(!fb?'<p>Loading…</p>':user?'<p>Loading your pets…</p>':`<p>Sign in to save your pets safely.</p><button data-a="google">Continue with Google</button><h2>Or use email</h2><input id="em" type="email" placeholder="Email"><input id="pwd" type="password" placeholder="Password (6 or more characters)"><div class="row"><button data-a="login">Sign in</button><button class="alt" data-a="signup">Create account</button></div>`);note='';return}const q=$('q')?.value;$('m').innerHTML=(note?`<p class="warn">${note}</p>`:'')+view[tab]();if(q&&$('q'))$('q').value=q;note='';
+$('n').innerHTML=[['Home','🏠','Home'],['Pets','🐾','My Pets'],['AI','💬','AI Assistant'],['Care','❤️','Care'],['Profile','👤','Profile']].map(([k,i,l])=>`<button data-a="go" data-i="${k}" ${tab==k?'aria-current="page"':''}><span>${i}</span>${l}</button>`).join('')}
+const shrink=f=>new Promise((ok,no)=>{const i=new Image,u=URL.createObjectURL(f),r=new FileReader;r.onload=()=>{i.onload=()=>{const s=Math.min(1,480/Math.max(i.width,i.height)),c=document.createElement('canvas');c.width=i.width*s;c.height=i.height*s;c.getContext('2d').drawImage(i,0,0,c.width,c.height);ok(c.toDataURL('image/jpeg',.8))};i.onerror=no;i.src=r.result};r.onerror=no;r.readAsDataURL(f)});
+const rules='You are PetCare AI, a pet care helper. Reply in English, briefly, in plain text. Give general information, never claim to replace a veterinarian, say when a vet is needed, and put emergency signs first. Do not give medicine doses. Never diagnose from photos.';
+async function send(text,img){if(busy)return;busy=true;chat.push({role:'user',content:text});
+if(/breath|seizure|poison|bleed|collapse|unconscious|choking|bloat|hit by|can.?t (pee|urinate)|chocolate|lily/i.test(text))chat.push({role:'assistant',content:'⚠️ This may be an emergency. Contact a veterinarian or emergency animal clinic now.'});
+render();if(tab=='AI')$('live').textContent='Thinking…';
+try{const h=chat.slice(-8).map(c=>({...c}));h.unshift({role:'user',content:rules+' My pets: '+D.pets.map(p=>`${p.species}, ${p.breed}, ${p.age} years, ${p.weight} kg`).join('; ')});
+const r=await ai(h,{cache:false,...(img?{images:[img]}:{}),onText:({text})=>{if($('live'))$('live').textContent=text}});chat.push({role:'assistant',content:r.text})}
+catch(e){note='The assistant could not answer. Please try again.';}busy=false;render()}
+document.addEventListener('change',e=>{const c=e.target.dataset.c;if(c){D.done[today()+c]=e.target.checked;save()}});
+document.addEventListener('click',async e=>{const el=e.target.closest('[data-a]');if(!el)return;const a=el.dataset.a,i=el.dataset.i,v=id=>$(id).value.trim(),p=pet(sel);
+if(['google','login','signup','out','erase'].includes(a)){try{
+if(a=='google')await fb.signInWithPopup(fb.auth,new fb.GoogleAuthProvider());
+else if(a=='login')await fb.signInWithEmailAndPassword(fb.auth,v('em'),v('pwd'));
+else if(a=='signup')await fb.createUserWithEmailAndPassword(fb.auth,v('em'),v('pwd'));
+else if(a=='out')await fb.signOut(fb.auth);
+else{if(!el.dataset.ok){el.dataset.ok=1;el.textContent='Tap again to delete your account';return}
+if(Date.now()-Date.parse(user.metadata.lastSignInTime)>240000){note='For safety, sign out, sign in again, then delete.';render();return}
+await fb.deleteDoc(fb.doc(fb.db,'users',user.uid));ready=false;await fb.deleteUser(user)}
+}catch(x){note='That did not work ('+(x.code||'error')+'). Please try again.';render()}return}
+if(a=='go'){tab=i;sel=null;scrollTo(0,0)}
+else if(a=='open'){tab='Pets';sel=i||null}
+else if(a=='add'){if(!v('pn')){$('pn').focus();$('pn').placeholder='Enter a pet name';return}let photo='';try{if($('pf').files[0])photo=await shrink($('pf').files[0])}catch(x){note='That photo could not be read.'}D.pets.push({id:String(Date.now()),name:v('pn'),species:v('ps'),breed:v('pb'),age:v('pa'),weight:v('pw'),gender:v('pg'),photo,records:[]});if(save()&&!note)note='Pet saved.'}
+else if(a=='rec'){const t=v('rt'),w=v('rw');if(!t&&!w)return;if(w)p.weight=w;p.records.unshift({date:today(),text:[t,w&&'Weight: '+w+' kg'].filter(Boolean).join('. ')});save()}
+else if(a=='rem'){if(!v('mn')||!v('md')){$('mn').focus();return}D.rem.push({id:String(Date.now()),pet:v('mp'),type:v('mt'),name:v('mn'),date:v('md'),done:false});save()}
+else if(a=='done'){const r=D.rem.find(r=>r.id==i);r.done=!r.done;save()}
+else if(a=='delr'){D.rem=D.rem.filter(r=>r.id!=i);save()}
+else if(a=='delp'||a=='wipe'){if(!el.dataset.ok){el.dataset.ok=1;el.textContent='Tap again to confirm delete';return}if(a=='wipe'){D=fresh();chat=[]}else{D.pets=D.pets.filter(x=>x.id!=sel);D.rem=D.rem.filter(r=>r.pet!=sel);sel=null}save()}
+else if(a=='prem'){D.premium=true;save()}
+else if(a=='vet'){$('vl').innerHTML=`<p><a class="btn" target="_blank" rel="noopener" href="https://www.google.com/maps/search/${encodeURIComponent('veterinary clinic near '+v('loc'))}">Open clinics in Google Maps</a></p><small>Maps lists clinic phone numbers and directions.</small>`;return}
+else if(a=='ask'){const t=v('q');if(t){$('q').value='';send(t)}return}
+else if(a=='photo'){const f=$('img').files[0];if(f)send('Describe the visible features of my pet and suggest grooming and general care. No diagnosis.',f);return}
+render()});
+render();
+(async()=>{try{const u='https://www.gstatic.com/firebasejs/12.0.0/firebase-';
+const [A,U,F]=await Promise.all(['app','auth','firestore'].map(n=>import(u+n+'.js')));
+const app=A.initializeApp({apiKey:"AIzaSyCpXUfw-mpc_fjuePwNaThtTCbby0f1WZ4",authDomain:"petcare-ai-bd2c5.firebaseapp.com",projectId:"petcare-ai-bd2c5",storageBucket:"petcare-ai-bd2c5.firebasestorage.app",messagingSenderId:"503012903874",appId:"1:503012903874:web:1315bb78c2870b4e39645b"});
+fb={...U,...F,auth:U.getAuth(app),db:F.getFirestore(app)};
+U.onAuthStateChanged(fb.auth,async x=>{user=x;ready=false;D=fresh();chat=[];tab='Home';sel=null;render();if(!x)return;
+try{const d=await fb.getDoc(fb.doc(fb.db,'users',x.uid));D=Object.assign(fresh(),d.data());ready=true}catch(e){note='Could not load your data. Check your internet and reload.'}render()});
+}catch(e){note='Could not connect. Check your internet and reload.';render()}})();
+</script></body></html>
